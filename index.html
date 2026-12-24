@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MISIS Hiking Club</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&amp;family=Montserrat:wght@400;600&amp;family=Oswald:wght@500&amp;family=Playfair+Display:wght@700&amp;family=PT+Sans:wght@400;700&amp;display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script type="module" src="https://cdn.jsdelivr.net/npm/@google/model-viewer@4.0.0/dist/model-viewer.min.js"></script>
+<style id="fontface"></style>
+<style>
+:root{--bg:#14241f;--ink:#eef1ea;--line:#f6e9c4}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--ink);font:var(--fs)/1.6 var(--fb),sans-serif}
+h1,h2,h3{font-family:var(--fh),serif;line-height:1.1}
+h1{font-size:clamp(36px,9vw,var(--h1))}h2{font-size:var(--h2);margin-bottom:24px}
+a{color:var(--line)}
+nav{position:absolute;z-index:500;inset:0 0 auto;display:flex;gap:20px;flex-wrap:wrap;align-items:center;padding:18px 5vw}
+nav img{height:44px}nav a{text-decoration:none;color:#fff}
+.hero{min-height:88vh;display:flex;flex-direction:column;justify-content:flex-end;padding:120px 5vw 60px;background:linear-gradient(transparent 30%,var(--bg)),var(--hero,linear-gradient(#6f93a8,#31584a)) center/cover}
+.hero p{max-width:56ch;margin-top:14px}
+section{padding:40px 5vw;max-width:1200px;margin:auto}
+.ridge{display:block;width:100%;height:50px;fill:none;stroke:var(--line);stroke-width:1.5}
+.stats,.grid{display:grid;gap:20px;grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+.stats b{display:block;font:700 48px var(--fh)}
+.stats img,.ico{height:36px}
+#map{height:560px;z-index:1}
+.hike{border-left:1px solid var(--line);padding-left:18px}
+.tag{display:inline-block;background:#fff;color:#14241f;padding:0 8px;font-size:.8em;font-weight:600}
+button,.btn{background:var(--line);color:#14241f;border:0;padding:9px 18px;font:600 14px var(--fb),sans-serif;cursor:pointer;margin-top:8px}
+input,select,textarea{width:100%;padding:9px;font:inherit;background:#fff;color:#111;border:1px solid #999}
+input[type=checkbox],input[type=radio]{width:auto;margin-right:8px}
+form{display:grid;gap:12px;max-width:520px}
+.gal img{width:100%;aspect-ratio:4/5;object-fit:cover;cursor:pointer}
+dialog{margin:auto;background:none;border:0}dialog img{max-width:92vw;max-height:90vh}
+.dot{width:100%;height:100%;display:grid;place-items:center;background:var(--dc);border:2px solid #fff;border-radius:50%}
+.dot.ring{background:transparent;border:5px solid var(--dc)}
+.dot.square{border-radius:3px}
+.dot.peak{border:0;border-radius:0;clip-path:polygon(50% 0,100% 100%,0 100%)}
+.dot.icon{background:none;border:0}.dot img{width:100%;height:100%;object-fit:contain}
+.pulse{animation:p 1.8s infinite}@keyframes p{50%{transform:scale(1.3)}}
+@media(prefers-reduced-motion:reduce){.pulse{animation:none}}
+.leaflet-popup-content{width:260px!important;color:#14241f}
+[hidden]{display:none!important}#gear,#gallery{padding-top:90px}
+.shop{background:#fff;color:#111;padding:20px;display:grid;grid-template-columns:200px 1fr;gap:24px;align-items:start;font-size:14px;margin:16px 0}
+#filters{border:1px solid #ddd;border-radius:6px;padding:12px}#filters>b,#filters label{display:block;margin-top:10px}
+.shop .chip{background:#f2f2f2;margin:4px 4px 0 0;padding:4px 8px}.shop .off{opacity:.45}
+#q{display:block;max-width:220px;margin:0 auto 20px;border-radius:99px}
+#cards{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}
+.shop .item{display:flex;flex-direction:column;align-items:center;gap:10px;background:#fff;border:1px solid #ddd;margin:0;padding:10px}
+.item img,.item i{width:100%;height:130px;object-fit:contain}.item small{color:#666;text-align:left}
+#card{background:#fff;color:#111;width:min(660px,94vw);padding:20px}#card header{display:flex;gap:8px}#card h3{flex:1}
+#card button{margin:0;background:none}#card button[value=book]{background:#000;color:#fff;float:right}
+.pics{display:flex;justify-content:space-around;gap:12px;border:1px solid #111;padding:16px;margin:12px 0}.pics img{max-width:46%;height:220px;object-fit:contain}
+.spec{display:flex;justify-content:space-between;flex-wrap:wrap;gap:16px}
+@media(max-width:600px){.shop{grid-template-columns:1fr}}
+model-viewer{width:100%;height:220px;background:#dfe6e3}
+#toggle{position:fixed;right:16px;bottom:16px;z-index:2000}
+#builder{position:fixed;inset:0 0 0 auto;width:min(390px,100%);overflow:auto;background:#fff;color:#111;z-index:2001;padding:16px;font:13px/1.4 sans-serif;display:none}
+#builder.open{display:block}
+#builder details{border-bottom:1px solid #ccc;padding:8px 0}#builder summary{font-weight:700;cursor:pointer}
+#builder label{display:block;margin-top:8px}
+#builder fieldset{margin-top:10px;padding:8px}
+#builder button{background:#14241f;color:#fff;margin-right:6px}
+</style>
+</head>
+<body>
+<div id="app">
+<nav id="nav"></nav>
+<header class="hero" id="hero"></header>
+<section id="about"></section>
+<section id="places"><h2 data-t="mapTitle"></h2><p data-t="mapText"></p><div id="map"></div><label>Add a GPX or KML track <input type="file" id="trk" accept=".gpx,.kml"></label></section>
+<section id="hikes"></section>
+<section id="join"></section>
+<section id="gear"></section>
+<section id="gallery"></section>
+<section id="docs"></section>
+<section id="foot"></section>
+</div>
+<dialog id="card"></dialog>
+<dialog id="light" onclick="this.close()"><img alt=""></dialog>
+
+
+<script src="data.js"></script><script id="main">
+const SHELL = document.documentElement.outerHTML;
+const PUB = !!window.SITE;
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let S = window.SITE || {
+ bg:'#14241f', ink:'#eef1ea', line:'#f6e9c4', fh:'Cormorant Garamond', fb:'Montserrat', font:'', h1:88, h2:44, fs:16,
+ logo:'', heroImg:'', title:'MISIS Hiking Club', lead:'Students and staff who spend weekends and holidays on the trail.',
+ aboutTitle:'Our achievements', mapTitle:'Where we have been', mapText:'Hover or tap a dot to see the place.',
+ hikesTitle:'Upcoming hikes', joinTitle:'Sign up for a hike', gearTitle:'Equipment', gearText:'One fee covers equipment for half a year.',
+ galTitle:'Gallery', docsTitle:'Documents', contact:'club@example.com', endpoint:'', payLink:'', feeS:10, feeM:13,
+ dotShape:'circle', dotColor:'#e8552d', dotSize:22, dotIcon:'', dotPulse:'yes',
+ achievements:[{value:'12',label:'hikes completed (example)',icon:''},{value:'3',label:'mountain regions (example)',icon:''}],
+ spots:[{name:'Elbrus region (example)',lat:43.35,lon:42.44,text:'Describe the hike here.',model:'',photo:'',route:[]},
+        {name:'Khibiny (example)',lat:67.7,lon:33.6,text:'Describe the hike here.',model:'',photo:'',route:[]}],
+ hikes:[{name:'Weekend training hike',date:'2027-02-13',info:'12 km, easy',lat:55.50793,lon:38.847656,seats:12,taken:5,color:'#d6336c',route:[[55.515317,38.83358],[55.500736,38.858643]]}],
+ equipment:[{name:'Tramp mat, 12 mm',cat:'Mats',weight:350,total:3,reserved:1,out:1,desc:'For weekend hikes above +10 °C. Foamed polyethylene.',specs:'Type: foam\nSleeps: 1\nShape: rectangular\nR-value: no data\nTop material: foamed polyethylene',size:'Weight, g: 350\nLength, cm: 180\nWidth, cm: 60\nThickness, cm: 1.2'},
+  {name:'Lower harness, L',cat:'Harnesses',total:3,reserved:1,out:1,desc:'For belaying on hikes and technical training.'},
+  {name:'Carabiner',cat:'Carabiners',weight:80,total:10,desc:'Locking carabiner.'}],
+ tracks:[],
+ gallery:[], documents:[]
+};
+
+let map, layer, mode = null;
+const list = k => S[k];
+function mapInit(){
+ map = L.map('map',{scrollWheelZoom:false}).setView([55,45],3);
+ const tl=(u,o)=>L.tileLayer(u,{maxZoom:19,...o});
+ const osm=tl('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'&copy; OpenStreetMap contributors',referrerPolicy:'strict-origin-when-cross-origin'}).addTo(map);
+ const sat=tl('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{attribution:'Imagery &copy; Esri'});
+ const heat=tl('https://heatmap-external-{s}.strava.com/tiles/all/hot/{z}/{x}/{y}.png',{maxNativeZoom:11,opacity:.8,attribution:'Strava heatmap'});
+ L.control.layers({OpenStreetMap:osm,Satellite:sat},{'Strava heatmap':heat},{collapsed:false}).addTo(map);
+ layer = L.layerGroup().addTo(map);
+ map.on('click', e => {
+  if(!mode) return;
+  const p = [+e.latlng.lat.toFixed(5), +e.latlng.lng.toFixed(5)];
+  if(mode.type === 'dot'){ [mode.spot.lat, mode.spot.lon] = p; mode = null; $('#toggle').textContent = 'Constructor'; panel(); $('#builder').classList.add('open'); }
+  else (mode.spot.route ||= []).push(p);
+  dots(); save();
+ });
+}
+const left = h => Math.max(0,(+h.seats||0)-(+h.taken||0));
+const seats = h => +h.seats ? `${left(h)} of ${+h.seats} seats available` : '';
+function dots(){
+ layer.clearLayers();
+ const n = +S.dotSize;
+ [...S.spots,...S.hikes,...S.tracks].forEach(o => {
+  const color = o.color || '#d6336c';
+  [o.route, ...(o.trk?.lines||[])].filter(a=>a?.length>1).forEach(a => {
+   const line = L.polyline(a,{color,weight:5}).addTo(layer);
+   line.bindPopup(() => {
+    const i = el('input',{type:'color',value:o.color||color});
+    i.oninput = () => { o.color = i.value; line.setStyle({color:i.value}); save(); };
+    i.onchange = () => dots();
+    return el('label',{},(o.name||'Track')+', route colour',i);
+   });
+  });
+  o.trk?.pts.forEach(p => L.circleMarker(p.ll,{radius:5,color,fillOpacity:1}).bindTooltip(esc(p.name)).addTo(layer));
+  if(!(+o.lat || +o.lon)) return;
+  const shape = o.shape||S.dotShape, inner = shape==='icon' && S.dotIcon ? `<img src="${esc(S.dotIcon)}" alt="">` : '';
+  const icon = L.divIcon({className:'', iconSize:[n,n], html:`<div class="dot ${inner?'icon':shape==='icon'?'circle':esc(shape)} ${(o.pulse||S.dotPulse)==='yes'?'pulse':''}" style="--dc:${esc(o.dotColor||S.dotColor)}">${inner}</div>`});
+  const m = L.marker([+o.lat,+o.lon],{icon, title:o.name}).addTo(layer);
+  if(+o.seats) m.bindTooltip(seats(o),{permanent:true,direction:'top'});
+  m.bindPopup(() => `<h3>${esc(o.name)}</h3>${o.date?`<p>${esc(o.date)}. ${seats(o)}</p>`:''}${o.model?`<model-viewer src="${esc(o.model)}" camera-controls auto-rotate alt="3D model"></model-viewer>`:o.photo?`<img src="${esc(o.photo)}" width="100%" alt="">`:''}<p>${esc(o.text||o.info)}</p>`);
+  m.on('mouseover', () => m.openPopup());
+ });
+}
+function parseTrack(text){
+ const x = new DOMParser().parseFromString(text,'application/xml');
+ const all = (e,n) => [...e.getElementsByTagName(n)];
+ const ll = e => [+e.getAttribute('lat'), +e.getAttribute('lon')];
+ const kml = e => all(e,'coordinates')[0].textContent.trim().split(/\s+/).map(c=>c.split(',')).map(c=>[+c[1],+c[0]]);
+ const lines = [...all(x,'trkseg').map(t=>all(t,'trkpt').map(ll)), ...all(x,'rte').map(t=>all(t,'rtept').map(ll)), ...all(x,'LineString').map(kml)];
+ const name = e => all(e,'name')[0]?.textContent || '';
+ const pts = [...all(x,'wpt').map(w=>({ll:ll(w),name:name(w)})), ...all(x,'Point').map(p=>({ll:kml(p)[0],name:name(p.parentNode)}))];
+ return {lines, pts};
+}
+async function loadTrack(file, done){
+ const t = parseTrack(await file.text()), a = [...t.lines.flat(), ...t.pts.map(p=>p.ll)];
+ if(!a.length) return alert('No track found. Choose a GPX or KML file.');
+ done(t); changed(); map.fitBounds(a,{maxZoom:14}); if(!PUB) panel();
+}
+
+const F = {off:new Set(), w:[0,1,2], a:[0,1,2], q:''};
+let fav = new Set(); try{ fav = new Set(JSON.parse(localStorage.fav||'[]')); }catch{}
+const free = q => Math.max(0,(+q.total||0)-(+q.reserved||0)-(+q.out||0));
+function cards(){
+ $('#cards').innerHTML = S.equipment.map((q,i)=>[q,i]).filter(([q]) => !F.off.has(q.cat||'Other') && (!+q.weight || F.w.includes(+q.weight<=100?0:+q.weight<=500?1:2)) && (!+q.total || F.a.some(k=>[free(q),+q.reserved,+q.out][k]>0)) && q.name.toLowerCase().includes(F.q))
+ .map(([q,i])=>`<button type="button" class="item" data-i="${i}"><span>${esc(q.name)}</span>${q.img?`<img src="${esc(q.img)}" alt="">`:'<i></i>'}<b>Available ${free(q)} of ${+q.total||0}</b><small>${esc(q.desc)}</small></button>`).join('') || '<p>Nothing matches these filters.</p>';
+}
+function catalog(){
+ const box = (k,names) => names.map((t,i)=>`<label><input type="checkbox" data-k="${k}" value="${i}" ${F[k].includes(i)?'checked':''}>${t}</label>`).join('');
+ $('#filters').innerHTML = `<b>Filters</b><div>${[...new Set(S.equipment.map(q=>q.cat||'Other'))].map(c=>`<button type="button" class="chip ${F.off.has(c)?'off':''}" data-c="${esc(c)}">${esc(c)} ${F.off.has(c)?'+':'×'}</button>`).join('')}</div><b>Weight</b>${box('w',['up to 100 g','101 to 500 g','over 500 g'])}<b>Availability</b>${box('a',['Available','Reserved','On hand'])}`;
+ cards();
+ const g = $('#gear');
+ g.onclick = e => {
+  const c = e.target.closest('[data-c]')?.dataset.c, i = e.target.closest('[data-i]')?.dataset.i;
+  if(c){ F.off.has(c) ? F.off.delete(c) : F.off.add(c); catalog(); }
+  if(i) detail(S.equipment[i]);
+ };
+ g.oninput = e => {
+  const k = e.target.dataset.k, v = +e.target.value;
+  if(e.target.id==='q'){ F.q = e.target.value.toLowerCase(); cards(); }
+  if(k){ F[k] = e.target.checked ? [...F[k],v] : F[k].filter(x=>x!==v); cards(); }
+ };
+ $('#q').value = F.q;
+}
+function detail(q){
+ const d = $('#card'), rows = t => String(t||'').split('\n').map(esc).join('<br>');
+ d.innerHTML = `<header><h3>${esc(q.name)}</h3><button value="fav" aria-label="Favourite">${fav.has(q.name)?'♥':'♡'}</button><button value="x" aria-label="Close">×</button></header><div class="pics">${[q.img,q.img2].filter(Boolean).map(u=>`<img src="${esc(u)}" alt="">`).join('')||'No photos yet'}</div><div class="spec"><p>${rows(q.specs)}</p><p><b>Size and weight</b><br>${rows(q.size)}</p></div><button value="book" ${free(q)?'':'disabled'}>${free(q)?'Add to booking':'Not available'}</button>`;
+ d.onclick = e => {
+  const v = e.target.value;
+  if(v==='x') d.close();
+  if(v==='fav'){ fav.has(q.name) ? fav.delete(q.name) : fav.add(q.name); e.target.textContent = fav.has(q.name)?'♥':'♡'; try{ localStorage.fav = JSON.stringify([...fav]); }catch{} }
+  if(v==='book'){ document.querySelectorAll('#gear [name=item]').forEach(c => { if(c.value===q.name) c.checked = true; }); e.target.textContent = 'Added to booking'; }
+ };
+ d.showModal();
+}
+function tab(jump){
+ const h = location.hash.slice(1), t = ['gear','gallery'].includes(h) ? h : '';
+ for(const e of $('#app').children) if(!['nav','foot'].includes(e.id)) e.hidden = t ? e.id!==t : ['gear','gallery'].includes(e.id);
+ if(!jump) return;
+ if(t) scrollTo(0,0); else { map.invalidateSize(); if(h) document.getElementById(h)?.scrollIntoView(); }
+}
+addEventListener('hashchange', tab);
+
+function render(){
+ const r = document.documentElement.style;
+ for(const k of ['bg','ink','line']) r.setProperty('--'+k, S[k]);
+ for(const k of ['h1','h2','fs']) r.setProperty('--'+k, S[k]+'px');
+ $('#fontface').textContent = S.font ? `@font-face{font-family:Custom;src:url("${S.font}")}` : '';
+ r.setProperty('--fh', `"${S.font?'Custom':S.fh}"`); r.setProperty('--fb', `"${S.fb}"`);
+ S.heroImg ? $('#hero').style.setProperty('--hero', `url("${S.heroImg}")`) : $('#hero').style.removeProperty('--hero');
+ document.title = S.title;
+ const ridge = '<svg class="ridge" viewBox="0 0 1000 50" preserveAspectRatio="none" aria-hidden="true"><path vector-effect="non-scaling-stroke" d="M0 40H400C450 40 455 8 500 8S550 40 600 40H1000"/></svg>';
+ $('#nav').innerHTML = (S.logo?`<img src="${esc(S.logo)}" alt="Club logo">`:'') + [['places','mapTitle'],['hikes','hikesTitle'],['gear','gearTitle'],['gallery','galTitle']].map(([a,t])=>`<a href="#${a}">${esc(S[t])}</a>`).join('');
+ $('#hero').innerHTML = `<h1>${esc(S.title)}</h1><p>${esc(S.lead)}</p>`;
+ document.querySelectorAll('[data-t]').forEach(e => e.textContent = S[e.dataset.t]);
+ const sec = (id,t,body) => $('#'+id).innerHTML = `${ridge}<h2>${esc(S[t])}</h2>${body}`;
+ sec('about','aboutTitle',`<div class="stats">${list('achievements').map(a=>`<div>${a.icon?`<img src="${esc(a.icon)}" alt="">`:''}<b>${esc(a.value)}</b>${esc(a.label)}</div>`).join('')}</div>`);
+ sec('hikes','hikesTitle',`<div class="grid">${S.hikes.map(h=>`<div class="hike"><span class="tag">${esc(h.date)}</span><h3>${esc(h.name)}</h3><p>${esc(h.info)}</p><p><b>${seats(h)}</b></p></div>`).join('')}</div>`);
+ const who = `<input name="name" placeholder="Full name" required aria-label="Full name"><input name="email" type="email" placeholder="Email" required aria-label="Email"><input name="group" placeholder="Study group or department" aria-label="Group">`;
+ const ok = `<label><input type="checkbox" required>I agree to the club processing these details</label><button>`;
+ sec('join','joinTitle',`<form data-kind="Hike sign-up">${who}<select name="hike" aria-label="Hike">${S.hikes.map(h=>`<option ${+h.seats&&!left(h)?'disabled':''}>${esc(h.name+' '+h.date)}</option>`).join('')}</select>${ok}Sign me up</button><p role="status"></p></form>`);
+ sec('gear','gearTitle',`<p>${esc(S.gearText)}</p><div class="shop"><div id="filters"></div><div><input id="q" type="search" placeholder="Search" aria-label="Search equipment"><div id="cards"></div></div></div><form data-kind="Equipment order">${who}<div>${S.equipment.map(q=>`<label><input type="checkbox" name="item" value="${esc(q.name)}">${esc(q.name)}</label><br>`).join('')}</div><label><input type="radio" name="fee" value="Student $${+S.feeS}" required>Student, $${+S.feeS} per half year</label><label><input type="radio" name="fee" value="Member $${+S.feeM}">Other member, $${+S.feeM} per half year</label>${ok}Send order</button><p role="status"></p></form>`);
+ sec('gallery','galTitle',S.gallery.length?`<div class="grid gal">${S.gallery.map(g=>`<figure><img src="${esc(g.image)}" alt="${esc(g.caption)}"><figcaption>${esc(g.caption)}</figcaption></figure>`).join('')}</div>`:'<p>Photos are coming soon.</p>');
+ sec('docs','docsTitle',S.documents.map(d=>`<p><a href="${esc(d.file)}" target="_blank" ${d.file.startsWith('data:')?`download="${esc(d.title)}.pdf"`:''}>${esc(d.title)} (PDF)</a></p>`).join('')||'<p>No documents yet.</p>');
+ $('#foot').innerHTML = `${ridge}<p>Contact: <a href="mailto:${esc(S.contact)}">${esc(S.contact)}</a></p>`;
+ document.querySelectorAll('.gal img').forEach(i => i.onclick = () => { $('#light img').src = i.src; $('#light').showModal(); });
+ document.querySelectorAll('form').forEach(f => f.onsubmit = send);
+ dots(); catalog(); tab();
+ $('#trk').onchange = e => { const f = e.target.files[0]; if(f) loadTrack(f, trk => S.tracks.push({name:f.name,color:'#d6336c',trk})); e.target.value = ''; };
+}
+async function send(e){
+ e.preventDefault();
+ const f = e.target, d = new FormData(f), out = f.querySelector('[role=status]'), kind = f.dataset.kind;
+ if(kind === 'Equipment order' && !d.getAll('item').length){ out.textContent = 'Choose at least one item.'; return; }
+ d.append('type', kind);
+ if(!S.endpoint){
+  location.href = `mailto:${S.contact}?subject=${encodeURIComponent(kind)}&body=${encodeURIComponent([...d].map(x=>x.join(': ')).join('\n'))}`;
+  out.textContent = 'Send the email that just opened to finish.'; return;
+ }
+ try{
+  const res = await fetch(S.endpoint,{method:'POST',body:d,headers:{Accept:'application/json'}});
+  if(!res.ok) throw 0;
+  f.reset(); out.textContent = 'Sent. The club will contact you.';
+  if(kind === 'Equipment order' && S.payLink) out.innerHTML += ` <a href="${esc(S.payLink)}" target="_blank">Pay the fee</a>`;
+ }catch{ out.textContent = 'Not sent. Try again or email ' + S.contact; }
+}
+
+/* Draft storage (constructor only) */
+const db = () => new Promise((ok,no)=>{const q=indexedDB.open('misisBuilder',1);q.onupgradeneeded=()=>q.result.createObjectStore('s');q.onsuccess=()=>ok(q.result);q.onerror=no});
+let timer;
+function save(){
+ if(PUB) return;
+ clearTimeout(timer);
+ timer = setTimeout(async()=>{try{(await db()).transaction('s','readwrite').objectStore('s').put(S,'draft')}catch{}},400);
+}
+
+/* Constructor */
+const FIELDS = {
+ 'Design':['bg:color:Background','ink:color:Text colour','line:color:Accent','fh:font:Heading font','font:file:Own heading font:.ttf,.otf,.woff,.woff2','fb:font:Body font','h1:num:Main title size','h2:num:Section heading size','fs:num:Text size','logo:file:Logo icon:image/*','heroImg:file:Cover picture:image/*'],
+ 'Texts':['title::Site title','lead:area:Intro','aboutTitle::Achievements heading','mapTitle::Map heading','mapText::Map hint','hikesTitle::Hikes heading','joinTitle::Sign-up heading','gearTitle::Equipment heading','gearText:area:Equipment text','galTitle::Gallery heading','docsTitle::Documents heading'],
+ 'Dots on the map':['dotShape:sel:Style:circle,ring,square,peak,icon','dotColor:color:Colour','dotSize:num:Size','dotIcon:file:Own icon (choose style "icon"):image/*','dotPulse:sel:Pulse:yes,no'],
+ 'Forms and fees':['contact::Club email','endpoint::Form service URL (e.g. Formspree)','payLink::Payment link (optional)','feeS:num:Student fee, $','feeM:num:Member fee, $']
+};
+const DOT = ['shape:sel:Dot style (blank = default):,circle,ring,square,peak,icon','pulse:sel:Pulse (blank = default):,yes,no','dotColor:color:Own dot colour','color:color:Route colour','track:track:GPX or KML track'];
+const LISTS = {
+ achievements:['Achievements',['value::Number','label::Label','icon:file:Icon:image/*']],
+ spots:['Places and 3D models',['name::Name','text:area:Description','lat:num:Latitude','lon:num:Longitude','model:file:3D model (.glb):.glb','photo:file:Photo (if no model):image/*',...DOT]],
+ hikes:['Upcoming hikes',['name::Name','date::Date','info:area:Details','lat:num:Latitude','lon:num:Longitude','seats:num:Total seats','taken:num:Seats taken',...DOT]],
+ tracks:['Added tracks',['name::Name','color:color:Route colour']],
+ equipment:['Equipment',['name::Item','cat::Category','weight:num:Weight, g','total:num:Total','reserved:num:Reserved','out:num:On hand','desc:area:Card text','img:file:Photo:image/*','img2:file:Second photo:image/*','specs:area:Specs (one per line)','size:area:Size and weight (one per line)']],
+ gallery:['Gallery',['image:file:Photo:image/*','caption::Caption']],
+ documents:['PDF documents',['title::Title','file:file:PDF:application/pdf']]
+};
+const el = (tag,props={},...kids) => { const n = Object.assign(document.createElement(tag),props); n.append(...kids); return n; };
+const changed = () => { render(); save(); };
+const read = file => new Promise(ok => {
+ const r = new FileReader();
+ r.onload = () => ok(r.result.replace(';base64,', `;x=${file.name.split('.').pop().toLowerCase()};base64,`));
+ r.readAsDataURL(file);
+});
+function field(obj,spec){
+ const [key,type,label,opts] = spec.split(':');
+ let i;
+ if(type === 'area') i = el('textarea',{rows:3});
+ else if(type === 'sel' || type === 'font') i = el('select',{},...(type==='font'?['Cormorant Garamond','Playfair Display','Oswald','Montserrat','PT Sans','Georgia','Arial']:opts.split(',')).map(o=>el('option',{textContent:o})));
+ else i = el('input',{type:type==='num'?'number':type||'text'});
+ if(type === 'num') i.step = 'any';
+ if(type === 'track'){
+  i = el('input',{type:'file',accept:'.gpx,.kml'});
+  i.onchange = () => i.files[0] && loadTrack(i.files[0], t => obj.trk = t);
+  return el('label',{},label+(obj.trk?' ✓':''),i);
+ }
+ if(type === 'file'){
+  i.accept = opts;
+  i.onchange = async () => { if(i.files[0]){ obj[key] = await read(i.files[0]); changed(); panel(); } };
+  const wrap = el('label',{},label + (obj[key]?' ✓':''), i);
+  if(obj[key]) wrap.append(el('button',{type:'button',textContent:'Remove file',onclick:()=>{obj[key]='';changed();panel();}}));
+  return wrap;
+ }
+ i.value = obj[key] ?? '';
+ i.oninput = () => { obj[key] = type==='num' ? +i.value : i.value; changed(); };
+ return el('label',{},label,i);
+}
+const btn = (textContent,onclick) => el('button',{type:'button',textContent,onclick});
+function panel(){
+ const b = $('#builder'), open = [...b.querySelectorAll('details[open] summary')].map(x=>x.textContent), y = b.scrollTop;
+ b.innerHTML = '';
+ const group = (name,...kids) => b.append(el('details',{open:open.includes(name)},el('summary',{textContent:name}),...kids));
+ b.append(btn('Close',()=>b.classList.remove('open')));
+ for(const [name,specs] of Object.entries(FIELDS)) group(name,...specs.map(s=>field(S,s)));
+ for(const [key,[name,specs]] of Object.entries(LISTS)){
+  const cards = S[key].map((item,n)=>{
+   const c = el('fieldset',{},el('legend',{textContent:'#'+(n+1)}),...specs.map(s=>field(item,s)));
+   if(key==='spots'||key==='hikes'){
+    const pick = type => { mode = {type,spot:item}; b.classList.remove('open'); location.hash='places'; tab(true); $('#toggle').textContent = type==='dot'?'Click the map to place the dot':'Click the map to draw, then press here'; };
+    c.append(btn('Place on map',()=>pick('dot')),btn('Draw route',()=>pick('route')),btn('Clear route',()=>{item.route=[];delete item.trk;changed();}));
+   }
+   c.append(btn('Delete',()=>{S[key].splice(n,1);changed();panel();}));
+   return c;
+  });
+  group(name,...cards,btn('Add',()=>{
+   const item = Object.fromEntries(specs.map(s=>[s.split(':')[0],'']));
+   if(key==='spots'||key==='hikes') Object.assign(item,{lat:map.getCenter().lat,lon:map.getCenter().lng,route:[]});
+   S[key].push(item); changed(); panel();
+  }));
+ }
+ const open_ = el('input',{type:'file',accept:'.json'});
+ open_.onchange = async () => { try{ S = Object.assign(S, JSON.parse(await open_.files[0].text())); changed(); panel(); }catch{ alert('This is not a project file.'); } };
+ b.append(btn('Download site for GitHub (.zip)',exportSite), btn('Save project file',()=>download(new Blob([JSON.stringify(S)]),'misis-project.json')), el('label',{},'Open project file',open_));
+ b.scrollTop = y;
+}
+function download(blob,name){
+ const a = el('a',{href:URL.createObjectURL(blob),download:name});
+ a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+}
+async function exportSite(){
+ const zip = new JSZip(), seen = new Map();
+ const data = JSON.stringify(S,(k,v)=>{
+  if(typeof v !== 'string' || !v.startsWith('data:')) return v;
+  if(!seen.has(v)){
+   const ext = (v.match(/;x=([a-z0-9]+);/)||[,'bin'])[1], path = `assets/file${seen.size+1}.${ext}`;
+   zip.file(path, v.slice(v.indexOf(',')+1), {base64:true}); seen.set(v,path);
+  }
+  return seen.get(v);
+ });
+ const doc = new DOMParser().parseFromString(SHELL,'text/html');
+ doc.querySelector('#builder').remove(); doc.querySelector('#toggle').remove();
+ doc.querySelector('#main').before(Object.assign(doc.createElement('script'),{src:'data.js'}));
+ zip.file('index.html','<!DOCTYPE html>\n'+doc.documentElement.outerHTML);
+ zip.file('data.js','window.SITE='+data);
+ download(await zip.generateAsync({type:'blob'}),'misis-hiking-site.zip');
+}
+
+(async()=>{
+ if(!PUB){
+  try{
+   const d = await db();
+   const old = await new Promise(ok=>{const q=d.transaction('s').objectStore('s').get('draft');q.onsuccess=()=>ok(q.result);q.onerror=()=>ok()});
+   if(old) S = {...S, ...old};
+  }catch{}
+ }
+ mapInit(); render();
+ if(!PUB){
+  panel();
+  $('#toggle').onclick = () => { mode = null; $('#toggle').textContent = 'Constructor'; panel(); $('#builder').classList.toggle('open'); };
+ }
+})();
+</script></body></html>
